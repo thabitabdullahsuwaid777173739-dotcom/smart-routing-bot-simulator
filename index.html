@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Routing Bot Simulator — محاكي البوت الذكي وتوجيه الاستفسارات</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --cyan: #06b6d4;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --purple: #a855f7;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+  header {
+    background: linear-gradient(135deg, #0f172a, #065f46);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  header h1 { margin: 0; font-size: 18.5px; color: #fff; }
+  header p { margin: 4px 0 0; font-size: 12.5px; color: #d1fae5; }
+  .pill {
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid var(--green);
+    color: #a7f3d0;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .container { max-width: 1120px; margin: 18px auto; padding: 0 14px 36px; }
+  .layout { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 16px; color: #67e8f9; }
+  .chat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    height: 360px;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .msg {
+    max-width: 85%;
+    padding: 10px 13px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    position: relative;
+  }
+  .msg-user {
+    align-self: flex-start;
+    background: #1d4ed8;
+    color: #fff;
+    border-bottom-right-radius: 3px;
+  }
+  .msg-bot {
+    align-self: flex-end;
+    background: #1e293b;
+    border: 1px solid var(--border);
+    color: #f8fafc;
+    border-bottom-left-radius: 3px;
+  }
+  .msg-meta {
+    font-size: 11px;
+    color: #cbd5e1;
+    margin-top: 5px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    opacity: 0.85;
+  }
+  .quick-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .q-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .q-btn:hover { border-color: var(--cyan); color: #fff; }
+  .input-row { display: flex; gap: 8px; }
+  input[type="text"], select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: #fff;
+    font-size: 14px;
+  }
+  .btn {
+    border: none;
+    border-radius: 9px;
+    padding: 10px 16px;
+    font-weight: 700;
+    font-size: 13.5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-green { background: var(--green); color: #022c22; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .config-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    flex-wrap: wrap;
+  }
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+  .stat-box .lbl { font-size: 11.5px; color: var(--muted); }
+  .stat-box .val { font-size: 17px; font-weight: 800; color: #fff; margin-top: 2px; }
+  .log-list {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    height: 245px;
+    overflow-y: auto;
+    font-size: 12.5px;
+  }
+  .log-item {
+    border-bottom: 1px solid #1e293b;
+    padding: 8px 4px;
+  }
+  .log-item:last-child { border-bottom: none; }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-left: 6px;
+  }
+  .tag-fin { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid var(--amber); }
+  .tag-att { background: rgba(6, 182, 212, 0.2); color: #67e8f9; border: 1px solid var(--cyan); }
+  .tag-grd { background: rgba(168, 85, 247, 0.2); color: #e9d5ff; border: 1px solid var(--purple); }
+  .tag-reg { background: rgba(16, 185, 129, 0.2); color: #a7f3d0; border: 1px solid var(--green); }
+  .tag-gen { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🤖 محاكي البوت الذكي وتوجيه الاستفسارات (Smart Routing Bot)</h1>
+    <p>محرك تصنيف نوايا وتوجيه تلقائي للاستفسارات الإدارية مع محاكاة التأخير الآمن ومنع السبام</p>
+  </div>
+  <span class="pill">Automation • Intent Routing • Workflow</span>
+</header>
+
+<div class="container">
+  <div class="layout">
+    <!-- Chat Simulator -->
+    <div class="card">
+      <h2>💬 واجهة المحادثة التفاعلية (Parent / Client Chat)</h2>
+
+      <div class="config-bar">
+        <span>⏱️ تأخير الرد الآمن (Anti-Spam Delay):</span>
+        <select id="delaySelect" style="width:auto;padding:5px 10px;font-size:12.5px;">
+          <option value="800">0.8 ثانية (سريع)</option>
+          <option value="1800" selected>1.8 ثانية (طبيعي)</option>
+          <option value="3500">3.5 ثانية (محاكاة واتساب الآمن)</option>
+        </select>
+      </div>
+
+      <div id="chatBox" class="chat-box">
+        <div class="msg msg-bot">
+          مرحباً بك في نظام الرد الآلي الذكي 👋<br />
+          اكتب استفسارك (عن الرسوم، الحضور، الدرجات، أو التسجيل) أو اختر من الأمثلة الجاهزة بالأسفل لترى كيف يصنّفه المحرك ويوجهه للقسم المختص.
+          <div class="msg-meta"><span>🤖 النظام</span><span>جاهز</span></div>
+        </div>
+      </div>
+
+      <div class="quick-btns">
+        <button type="button" class="q-btn" onclick="sendQuick('كم رسوم الفصل الدراسي وسند القبض؟')">💰 استفسار رسوم</button>
+        <button type="button" class="q-btn" onclick="sendQuick('ابني غائب اليوم بسبب عذر طبي')">🕘 إبلاغ غياب</button>
+        <button type="button" class="q-btn" onclick="sendQuick('متى تصدر نتيجة ودرجات الشهادة؟')">📊 استفسار درجات</button>
+        <button type="button" class="q-btn" onclick="sendQuick('أريد تسجيل طالب جديد للعام القادم')">📝 تسجيل جديد</button>
+      </div>
+
+      <div class="input-row">
+        <input type="text" id="userInput" placeholder="اكتب استفسارك هنا..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        <button type="button" class="btn btn-green" onclick="sendMessage()">إرسال ◀</button>
+      </div>
+    </div>
+
+    <!-- Routing & Analytics Console -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;">📡 لوحة التوجيه والتحليل اللحظي</h2>
+        <button type="button" class="btn btn-outline" style="padding:5px 10px;font-size:12px;" onclick="resetLogs()">مسح السجل</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box"><div class="lbl">إجمالي الاستفسارات</div><div id="statTotal" class="val">0</div></div>
+        <div class="stat-box"><div class="lbl">التصنيف التلقائي</div><div id="statAuto" class="val">100%</div></div>
+        <div class="stat-box"><div class="lbl">المحاسبة المالية</div><div id="statFin" class="val">0</div></div>
+        <div class="stat-box"><div class="lbl">الإدارة والكنترول</div><div id="statAdmin" class="val">0</div></div>
+      </div>
+
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:6px;font-weight:700;">سجل قرارات المحرك (Routing Logs):</div>
+      <div id="logList" class="log-list">
+        <div style="color:var(--muted);text-align:center;padding-top:30px;">بانتظار أول استفسار لعرض تحليل النية والتوجيه...</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Developed by <strong>Thabit Abdullah Yahya Salem Suwaid</strong> — Automation & Workflow Engineering Portfolio
+  </footer>
+</div>
+
+<script>
+  const RULES = [
+    {
+      id: "finance",
+      label: "المحاسبة المالية",
+      tagClass: "tag-fin",
+      dept: "قسم المحاسبة المالية (معزول)",
+      sla: "خلال 15 دقيقة",
+      keywords: ["رسوم", "قسط", "مبلغ", "سند", "دفع", "فلوس", "حساب", "مالية", "محاسب", "fee", "tuition", "payment"],
+      reply: "تم تصنيف استفسارك ضمن **الشؤون المالية** 💰. تم تحويل التذكرة مباشرة إلى **المحاسب المالي** لمراجعة كشف الرسوم وسندات القبض والرد عليك خلال 15 دقيقة."
+    },
+    {
+      id: "attendance",
+      label: "الحضور والغياب",
+      tagClass: "tag-att",
+      dept: "شؤون الطلاب وإشعارات 9:00 AM",
+      sla: "فوري",
+      keywords: ["غياب", "غائب", "حضور", "تأخر", "عذر", "مريض", "استئذان", "attendance", "absent"],
+      reply: "تم تسجيل إشعار **الحضور والغياب** 🕘. تم تحديث حالة الطالب في سجل شؤون الطلاب وإبلاغ مشرف الفصل لإرفاق العذر."
+    },
+    {
+      id: "grades",
+      label: "الدرجات والكنترول",
+      tagClass: "tag-grd",
+      dept: "لجنة الكنترول والاختبارات",
+      sla: "خلال 30 دقيقة",
+      keywords: ["درجات", "نتيجة", "شهادة", "اختبار", "امتحان", "كنترول", "تقييم", "grades", "exam", "result"],
+      reply: "تم توجيه استفسارك إلى **لجنة الكنترول** 📊. سيتم التحقق من حالة رصد الدرجات وإرسال نسخة التقييم بمجرد اعتمادها من الإدارة."
+    },
+    {
+      id: "registration",
+      label: "القبول والتسجيل",
+      tagClass: "tag-reg",
+      dept: "مكتب القبول والتسجيل",
+      sla: "خلال 20 دقيقة",
+      keywords: ["تسجيل", "قبول", "طالب جديد", "نقل", "ملف", "مستندات", "register", "admission"],
+      reply: "أهلاً بك في **مكتب القبول والتسجيل** 📝. يرجى تجهيز شهادة الميلاد وآخر شهادة دراسية، وسيتواصل معك مسؤول القبول لإكمال الإجراءات."
+    }
+  ];
+
+  let stats = { total: 0, matched: 0, fin: 0, admin: 0 };
+
+  function classifyIntent(text) {
+    const clean = text.toLowerCase();
+    let best = null;
+    let bestHits = [];
+
+    for (const rule of RULES) {
+      const hits = rule.keywords.filter(k => clean.includes(k));
+      if (hits.length > bestHits.length) {
+        best = rule;
+        bestHits = hits;
+      }
+    }
+
+    if (best) {
+      const confidence = Math.min(99, 72 + bestHits.length * 11);
+      return { rule: best, hits: bestHits, confidence };
+    }
+
+    return {
+      rule: {
+        id: "general",
+        label: "استفسار عام",
+        tagClass: "tag-gen",
+        dept: "مكتب مدير المدرسة (تحويل بشري)",
+        sla: "خلال ساعة",
+        reply: "شكراً لتواصلك 🌟. لم يطابق استفسارك قاعدة آلية محددة، لذا تم تحويله مباشرة إلى **مكتب الإدارة** للرد البشري المباشر."
+      },
+      hits: [],
+      confidence: 45
+    };
+  }
+
+  function appendMessage(html, isUser, metaRight) {
+    const box = document.getElementById("chatBox");
+    const div = document.createElement("div");
+    div.className = "msg " + (isUser ? "msg-user" : "msg-bot");
+    const time = new Date().toLocaleTimeString("ar-YE", { hour: "2-digit", minute: "2-digit" });
+    div.innerHTML = `${html}<div class="msg-meta"><span>${isUser ? "👤 المستخدم" : "🤖 البوت الذكي"}</span><span>${metaRight || time}</span></div>`;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function addLog(text, result, delayMs) {
+    const list = document.getElementById("logList");
+    if (stats.total === 1) list.innerHTML = "";
+    const item = document.createElement("div");
+    item.className = "log-item";
+    const kwText = result.hits.length ? result.hits.join("، ") : "لا يوجد تطابق مباشر";
+    item.innerHTML = `
+      <div><span class="tag ${result.rule.tagClass}">${result.rule.label}</span> <strong>الثقة: ${result.confidence}%</strong> • التأخير: ${(delayMs/1000).toFixed(1)}s</div>
+      <div style="color:#cbd5e1;margin-top:3px;"><strong>التوجيه:</strong> ${result.rule.dept} (SLA: ${result.rule.sla})</div>
+      <div style="color:var(--muted);font-size:11.5px;">الكلمات المطابقة: ${kwText}</div>
+    `;
+    list.prepend(item);
+  }
+
+  function updateStats(ruleId) {
+    stats.total++;
+    if (ruleId !== "general") stats.matched++;
+    if (ruleId === "finance") stats.fin++;
+    else stats.admin++;
+
+    document.getElementById("statTotal").textContent = stats.total;
+    document.getElementById("statAuto").textContent = Math.round((stats.matched / stats.total) * 100) + "%";
+    document.getElementById("statFin").textContent = stats.fin;
+    document.getElementById("statAdmin").textContent = stats.admin;
+  }
+
+  function sendQuick(msg) {
+    document.getElementById("userInput").value = msg;
+    sendMessage();
+  }
+
+  function sendMessage() {
+    const input = document.getElementById("userInput");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+
+    appendMessage(text, true);
+    const delayMs = Number(document.getElementById("delaySelect").value);
+    const result = classifyIntent(text);
+
+    setTimeout(() => {
+      const formatted = result.rule.reply.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+      appendMessage(formatted, false, `توجيه: ${result.rule.label}`);
+      updateStats(result.rule.id);
+      addLog(text, result, delayMs);
+    }, delayMs);
+  }
+
+  function resetLogs() {
+    stats = { total: 0, matched: 0, fin: 0, admin: 0 };
+    document.getElementById("statTotal").textContent = "0";
+    document.getElementById("statAuto").textContent = "100%";
+    document.getElementById("statFin").textContent = "0";
+    document.getElementById("statAdmin").textContent = "0";
+    document.getElementById("logList").innerHTML = `<div style="color:var(--muted);text-align:center;padding-top:30px;">تم مسح السجل — بانتظار استفسار جديد...</div>`;
+  }
+</script>
+</body>
+</html>
